@@ -1,0 +1,14 @@
+# Python environments (laptop and Raspberry Pi)
+.venv/
+.venv-pi/
+__pycache__/
+*.pyc
+
+# Runtime output
+receipts/
+runs/
+
+# Large media and test videos
+*.mp4
+*.avi
+*.mov
