@@ -1,10 +1,12 @@
 # Python environments (laptop and Raspberry Pi)
 .venv/
 .venv-pi/
+venv/
 __pycache__/
 *.pyc
 
-# Runtime output
+# Runtime data: database, receipts, exports and secrets (never commit these)
+data/
 receipts/
 runs/
 

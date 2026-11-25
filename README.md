@@ -1,12 +1,22 @@
 # Smart Retail Shelf Monitoring
 
-**NAJZ Dev - Hamza Labbaalli Lab**  
-Team: Hamza Labbaalli, Abdelouahed Id-boubrik, Yassine Maarouf, and Imane Idhaddou.
+**IoT & Network Project · IISE 2026**
+Faculté des Sciences, Université Ibn Zohr, Agadir
 
-A computer-vision application that uses YOLOv8 to watch a retail shelf through a
-camera. It shows a live stock report with low-stock highlighting, and an AI
-self-checkout where customers show their items to the camera and pay. It runs on
-a laptop or on a Raspberry Pi 5 with its camera module.
+| | |
+| --- | --- |
+| **Supervisors** | Prof. Amine Rghioui · Prof. Abdelilah Et-Talbey |
+| **Team** | Hamza Labbaalli · Abdelouahed Idboubrik · Yassine Maarouf · Imane Idhaddou |
+| **Lab** | NAJZ Dev - Hamza Labbaalli Lab |
+
+A Raspberry Pi 5 with its camera watches a shelf or a counter. YOLOv8 runs on the
+device itself (edge AI, no cloud) and powers three things:
+
+- **Live stock report:** what the camera sees, low stock in orange, out of stock in red.
+- **AI self-checkout:** customers show their items to the camera, review the cart, pay cash
+  (with change) or by card (simulated), and get a numbered receipt. Returns are refunded.
+- **Admin web portal:** from any phone or computer on the same Wi-Fi, behind a password:
+  live view, sales history, stock history, prices, audit log and settings.
 
 | Stock report | Self-checkout |
 | --- | --- |
@@ -14,20 +24,44 @@ a laptop or on a Raspberry Pi 5 with its camera module.
 
 ## Features
 
-- Real-time product detection with YOLOv8.
-- Live camera input: laptop webcam, USB webcam, or the Raspberry Pi camera module.
-  Video files still work for testing.
-- **Stock report:** product counts, with low stock shown in orange.
-- **Self-checkout:** scan the items in view, correct the cart with +1 / −1,
-  pay, and save a dated receipt. Prices are in Moroccan dirhams (MAD).
-- People, tables and other non-products are never billed.
-- Speed options for small boards: a smaller model input and frame skipping.
-- Custom-model training support with Ultralytics.
+**Self-checkout**
+- "In view now" shows what will be added, with prices, before the customer presses **Add to cart** (or Space).
+- Counts use the median of the last 10 detections, so one bad frame never changes the bill.
+- Only items on the menu are billed. Tableware (spoons, forks, tables) and customers'
+  own things (phones, bags) are never charged.
+- Removing items or clearing a cart needs the **staff PIN** (stops a customer from lowering the bill).
+- Cash payment with quick amounts and the change to give back; card payment is simulated.
+- Receipts are numbered (S-000001...) and saved in the database and as text files.
+
+**Returns and refunds**
+- Select a sale in **History** (or open it in the portal) and press **Return items**.
+- Choose how many of each item come back; the money is given back in cash or to the card.
+- A refund (R-000001...) is linked to its sale, lowers today's revenue, and puts the items back into the book stock.
+- You can never return more than was bought.
+
+**History and saving** (SQLite, in `data/`)
+- Sales, refunds, sold items, stock snapshots every 30 s, and an audit log of every sensitive action.
+- Every receipt carries a **SHA-256 hash chained to the previous one**: editing or deleting an old
+  sale is detected by **Verify receipts**.
+- CSV export of sales and refunds.
+
+**Book stock vs camera**
+- In the portal (**Stock**), enter how many units are on the shelf after a delivery.
+- Each sale lowers the expected number and each return raises it. When the camera sees fewer
+  units than expected, the product is flagged as **missing** (hidden, misplaced or taken without paying).
+
+**Admin web portal** (port 8080)
+- Password login (stored as a salted PBKDF2 hash), lockout after 5 wrong attempts, CSRF-protected forms,
+  sessions that expire after 8 hours.
+- Live annotated video (streamed only to signed-in admins, never saved), counts, today's sales.
+- Sales history with filters and receipt details, 7-day revenue chart, stock history chart.
+- Edit names and prices, set stock levels, change the admin password and staff PIN, read the audit log.
+- Works offline: no internet or CDN needed.
 
 ## Setup (laptop)
 
-Use Python 3.9 or newer. Installing the CPU-only build of PyTorch first avoids
-downloading several GB of GPU libraries:
+Python 3.10 or newer. Installing the CPU-only build of PyTorch first avoids downloading several GB
+of GPU libraries:
 
 ```bash
 python -m venv .venv
@@ -36,125 +70,112 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 ```
 
-On Linux, install Tkinter if it is not already available:
+On Linux, install Tkinter if needed: `sudo apt install python3-tk`
 
-```bash
-sudo apt install python3-tk
-```
-
-## Run the monitor
+## Run
 
 ```bash
 python shelf_monitor.py                            # laptop webcam (camera 0)
-python shelf_monitor.py --source 1                 # another camera
 python shelf_monitor.py --source sample_video.mp4  # a video file
 ```
 
-The window opens maximised. Use the **Stock Report** and **Self-Checkout** tabs
-on the right.
+On the **first start** the terminal prints a random **admin password** and **staff PIN** once.
+Write them down, or set your own:
+
+```bash
+python shelf_monitor.py --set-password
+python shelf_monitor.py --set-pin
+```
+
+Then open the portal from a phone or computer on the same Wi-Fi: `http://<computer-ip>:8080`
+(the address is shown in the app header and in the **About** tab).
 
 Options:
 
 ```text
---source      Camera index (0, 1, ...), "picam" for the Raspberry Pi camera
-              module, or a video file (default: 0). --video also works.
---model       YOLO weights file (default: yolov8n.pt)
---threshold   Maximum count considered low stock (default: 3)
---imgsz       Model input size; use 320 on a Raspberry Pi (default: 640)
---skip        Run detection every N frames; use 3 on a Raspberry Pi (default: 1)
---prices      Price list for the self-checkout (default: prices.json)
+--source        Camera index (0, 1...), "picam" for the Raspberry Pi camera module, or a video file
+--model         YOLO weights file (default: yolov8n.pt)
+--threshold     Count at or below which stock is low (default: 3)
+--imgsz         Model input size; 320 on a Raspberry Pi (default: 640)
+--skip          Run detection every N frames; 3 on a Raspberry Pi (default: 1)
+--prices        Price list (default: prices.json)
+--data-dir      Database, receipts, exports and settings (default: data)
+--portal-port   Admin portal port (default: 8080)
+--no-portal     Do not start the admin portal
+--set-password  Set the admin password, then exit
+--set-pin       Set the staff PIN, then exit
 ```
 
 ## Raspberry Pi 5
 
 ![Raspberry Pi 5](assets/raspberry-pi-5.png)
 
-Tested on a Raspberry Pi 5 with the Camera Module 3, running Raspberry Pi OS
-64-bit. Copy the project to the Pi, then from its desktop terminal:
+Tested on a Raspberry Pi 5 with the Camera Module 3, running Raspberry Pi OS 64-bit.
 
 ```bash
+git clone https://github.com/najzdev/smart-retail-shelf-monitoring.git
+cd smart-retail-shelf-monitoring
 chmod +x run_pi.sh
 ./run_pi.sh            # camera module if connected, otherwise USB webcam 0
-./run_pi.sh picam      # force the camera module
-./run_pi.sh 0          # force a USB webcam
 ```
 
-The first run installs the system packages, creates a `.venv-pi` environment
-with CPU-only PyTorch, and installs the requirements (10–20 minutes). Later runs
-start in a few seconds. The script runs the app with `--imgsz 320 --skip 3`.
+To update later: `git pull` then `./run_pi.sh` (new Python packages are installed automatically).
 
-The camera module is read through `rpicam-vid`, because OpenCV cannot open it
-directly on a Pi 5.
+- The first run installs everything (10–20 minutes). Later runs start in a few seconds.
+- The script runs the app with `--imgsz 320 --skip 3` and prints the portal address.
+- The camera module is read through `rpicam-vid`, because OpenCV cannot open it directly on a Pi 5.
+- Use the official 27 W USB-C power supply; a weaker charger causes low-voltage warnings.
+- If the camera shows `Device timeout` errors, reboot and test with `rpicam-hello -t 10000`.
+- Run the app from the Pi's desktop (monitor, VNC or Raspberry Pi Connect), not a plain SSH session.
 
-Tips:
+## Prices (`prices.json`)
 
-- Use the official 27 W USB-C power supply. With a weaker charger the Pi shows a
-  low-voltage warning, and a laptop USB port is not enough to boot it.
-- If the camera shows `Device timeout` errors, reboot the Pi and test it with
-  `rpicam-hello -t 10000`.
-- The app opens a window, so run it from the Pi's desktop (monitor, VNC or
-  Raspberry Pi Connect), not from a plain SSH session.
-
-## Self-checkout prices
-
-`prices.json` holds the currency and a price per detected class:
+The default list is a café menu, in Moroccan dirhams:
 
 ```json
 {
   "currency": "MAD",
   "items": {
-    "bottle": 6.0,
-    "person": null
+    "bottle": { "name": "Water / soda", "price": 10.0 },
+    "cup": { "name": "Coffee", "price": 12.0 },
+    "spoon": null
   }
 }
 ```
 
-Edit the prices freely. Setting an item to `null` marks it as not for sale.
-If the file is missing, it is recreated with the class names of the current
-model. Receipts are saved in the `receipts/` folder.
+`null` means "never billed". Edit the file or use **Prices** in the portal (changes are logged).
+If the file is missing, it is recreated from the current model's classes.
 
-## Train a custom model
+## Limits and custom training
 
-The pre-trained model knows general classes (bottle, cup, bowl…), not brands.
-To recognise your own products, train on a Roboflow-exported `data.yaml`:
+The pre-trained model knows general classes (bottle, cup, bowl...), not products: it cannot tell
+water from soda, or tea from coffee. To recognise your own products, photograph and label them
+(for example in Roboflow, with classes like `water`, `soda`, `coffee`), then train:
 
 ```bash
 python train_shelf_model.py --data path/to/data.yaml
-```
-
-The best weights are saved under:
-
-```text
-runs/detect/shelf_custom/weights/best.pt
-```
-
-Use the trained model with:
-
-```bash
 python shelf_monitor.py --model runs/detect/shelf_custom/weights/best.pt
 ```
 
-Delete `prices.json` once so it is recreated with the new class names.
-
-## Verify model weights
-
-```bash
-python verify_model.py
-```
+Delete `prices.json` once so it is recreated with the new class names, then set the prices.
 
 ## Project files
 
-| File | Purpose |
+| Path | Purpose |
 | --- | --- |
-| `shelf_monitor.py` | Detection dashboard: stock report and self-checkout |
+| `shelf_monitor.py` | Starts the app |
+| `smartretail/app.py` | Command-line options, wiring, first-run secrets |
+| `smartretail/ui.py` | Desktop app: stock, checkout, history, refunds, about |
+| `smartretail/web.py` + `templates/`, `static/` | Admin web portal |
+| `smartretail/store.py` | SQLite: sales, refunds, book stock, snapshots, audit, receipt hash chain |
+| `smartretail/checkout.py` | Cart and receipt logic |
+| `smartretail/vision.py` | YOLOv8 detection, stable counts, speed measurement |
+| `smartretail/camera.py` | Webcams, video files and the Pi camera module |
+| `smartretail/catalog.py` | Product names and prices |
+| `smartretail/config.py` | Settings and hashed secrets (`data/config.json`) |
 | `run_pi.sh` | Sets up and starts the app on a Raspberry Pi 5 |
-| `prices.json` | Self-checkout price list (MAD) |
+| `prices.json` | Menu and prices (MAD) |
 | `train_shelf_model.py` | Trains a custom YOLOv8 model |
 | `verify_model.py` | Downloads or verifies YOLOv8 nano weights |
-| `requirements.txt` | Python dependencies |
 
-## Credits
-
-Created by **NAJZ Dev - Hamza Labbaalli Lab** with **Abdelouahed Id-boubrik,
-Yassine Maarouf, and Imane Idhaddou**, supervised by **Prof. Amine Rghioui**
-(Faculté des Sciences, Université Ibn Zohr, Agadir).
+The `data/` folder (database, receipts, secrets) is created at run time and is not committed.

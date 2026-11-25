@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block body %}
+<h1>Settings</h1>
+<p class="sub">Secrets are stored only as salted PBKDF2-SHA256 hashes.</p>
+<div class="grid g2">
+  <form method="post" class="card">
+    <h2>Admin password</h2>
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="what" value="password">
+    <label for="c">Current password</label><input id="c" type="password" name="current" autocomplete="current-password" required>
+    <p></p><label for="n">New password (8+ characters)</label><input id="n" type="password" name="new" minlength="8" autocomplete="new-password" required>
+    <p></p><label for="k">Repeat new password</label><input id="k" type="password" name="confirm" minlength="8" autocomplete="new-password" required>
+    <p><button type="submit">Change password</button></p>
+  </form>
+  <div class="grid" style="align-content:start">
+    <form method="post" class="card">
+      <h2>Staff PIN</h2>
+      <p class="muted" style="margin-top:0">Needed at the checkout to remove items or clear a cart.</p>
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="what" value="pin">
+      <label for="p">New PIN (4 to 8 digits)</label>
+      <input id="p" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,8}" required>
+      <p><button type="submit">Change PIN</button></p>
+    </form>
+    <div class="card">
+      <h2>Portal address</h2>
+      {% for u in urls %}<div><a href="{{ u }}">{{ u }}</a></div>{% endfor %}
+      <p class="muted" style="font-size:13px">Detection: {{ args.imgsz }} px input, every {{ args.skip }} frame(s). Model: {{ args.model }}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

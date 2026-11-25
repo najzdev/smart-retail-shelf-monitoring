@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Admin{% endblock %} · {{ store_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top"><div class="in">
+    <a class="brand" href="{{ url_for('dashboard') }}">Smart Retail <b>Admin</b></a>
+    <nav>
+      {% set ep = request.endpoint %}
+      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep == 'dashboard' }}">Live</a>
+      <a href="{{ url_for('sales') }}" class="{{ 'on' if ep in ('sales', 'sale') }}">Sales</a>
+      <a href="{{ url_for('stock') }}" class="{{ 'on' if ep == 'stock' }}">Stock</a>
+      <a href="{{ url_for('prices') }}" class="{{ 'on' if ep == 'prices' }}">Prices</a>
+      <a href="{{ url_for('audit') }}" class="{{ 'on' if ep == 'audit' }}">Audit log</a>
+      <a href="{{ url_for('settings') }}" class="{{ 'on' if ep == 'settings' }}">Settings</a>
+      <a href="{{ url_for('about') }}" class="{{ 'on' if ep == 'about' }}">About</a>
+    </nav>
+    <a class="out" href="{{ url_for('logout') }}">Log out</a>
+  </div></header>
+  <main>
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% block body %}{% endblock %}
+  </main>
+  <footer>{{ project.name }} v{{ version }} · {{ project.course }} · {{ project.event }} · {{ project.school }}</footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

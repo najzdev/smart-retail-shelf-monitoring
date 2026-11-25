@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Sales{% endblock %}
+{% block body %}
+<h1>Sales history</h1>
+<p class="sub">
+  {% if chain.ok %}<span class="pill ok">Receipts verified</span> all {{ chain.checked }} receipts match their SHA-256 chain.
+  {% else %}<span class="pill out-of">Warning</span> receipt {{ chain.first_bad }} was changed after it was saved.{% endif %}
+</p>
+
+<div class="grid g2" style="margin-bottom:16px">
+  <div class="card"><h2>Revenue, last 7 days</h2>{{ chart|safe }}</div>
+  <div class="card">
+    <h2>Filter</h2>
+    <form class="inline" method="get">
+      <div><label for="f">From</label><input id="f" type="date" name="from" value="{{ day_from }}"></div>
+      <div><label for="t">To</label><input id="t" type="date" name="to" value="{{ day_to }}"></div>
+      <button type="submit">Show</button>
+    </form>
+    {% set refunds = rows|selectattr('ref')|list %}
+    <p style="margin:16px 0 0"><b>{{ rows|length - refunds|length }}</b> sales{% if refunds %} · <b>{{ refunds|length }}</b> refunds{% endif %}
+       · net <b>{{ money(total) }}</b></p>
+    <p><a class="btn ghost" href="{{ url_for('sales_csv', **{'from': day_from, 'to': day_to}) }}">Download CSV</a></p>
+  </div>
+</div>
+
+<div class="card scroll">
+  <table>
+    <thead><tr><th>Receipt</th><th>Date and time</th><th class="r">Items</th><th>Payment</th><th class="r">Total</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% set is_refund = r.number.startswith('R-') %}
+      <tr>
+        <td><a href="{{ url_for('sale', number=r.number) }}">{{ r.number }}</a>
+            {% if is_refund %}<span class="muted" style="font-size:12px"> for {{ r.ref }}</span>{% endif %}</td>
+        <td>{{ r.created_at.replace('T', ' ') }}</td>
+        <td class="r">{{ r.items_count }}</td>
+        <td>{% if is_refund %}<span class="pill out-of">Refund {{ r.payment }}</span>{% else %}{{ 'Cash' if r.payment == 'cash' else 'Card (sim.)' }}{% endif %}</td>
+        <td class="r" style="{{ 'color:var(--red)' if is_refund }}"><b>{{ money(r.total) }}</b></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No sales in this period.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

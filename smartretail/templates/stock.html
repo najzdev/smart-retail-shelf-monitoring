@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Stock{% endblock %}
+{% block body %}
+<h1>Stock</h1>
+<p class="sub">The camera counts what is on the shelf. Book stock is what should be there: the number you set, minus sales, plus returns.</p>
+
+<form method="post" action="{{ url_for('stock_levels') }}" class="card scroll" style="margin-bottom:16px">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>Book stock vs camera</h2>
+  <table>
+    <thead><tr><th>Product</th><th class="r">Camera sees</th><th class="r">Expected</th><th class="r">Sold</th>
+               <th class="r">Returned</th><th>Check</th><th class="r" style="width:150px">Set units on shelf</th></tr></thead>
+    <tbody>
+    {% for l in levels %}
+      <tr>
+        <td>{{ l.name }}</td>
+        <td class="r">{{ l.seen }}</td>
+        <td class="r"><b>{{ l.book.expected if l.book else '–' }}</b></td>
+        <td class="r">{{ l.book.sold if l.book else '–' }}</td>
+        <td class="r">{{ l.book.returned if l.book else '–' }}</td>
+        <td>{% if not l.book %}<span class="muted">not tracked</span>
+            {% elif l.missing %}<span class="pill out-of">{{ l.missing }} missing</span>
+            {% else %}<span class="pill ok">matches</span>{% endif %}</td>
+        <td class="r"><input type="number" min="0" step="1" name="level__{{ l.label }}" placeholder="{{ l.book.expected if l.book else 'units' }}" aria-label="{{ l.name }} units on shelf"></td>
+      </tr>
+    {% else %}<tr><td colspan="7" class="muted">No product is for sale. Set prices first.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="muted" style="font-size:13px">After a delivery, count the units on the shelf and enter the number. "Missing" means the camera sees fewer
+     units than the books say: an item may be hidden, misplaced or taken without paying.</p>
+  <p style="margin:0"><button type="submit">Save stock levels</button></p>
+</form>
+
+<div class="card" style="margin-bottom:16px">
+  <h2>Shelf over time</h2>
+  <form class="inline" method="get" style="margin-bottom:12px">
+    {% for h, lbl in [(1, '1 hour'), (6, '6 hours'), (24, '24 hours'), (168, '7 days')] %}
+      <a class="btn {{ '' if hours == h else 'ghost' }}" href="?hours={{ h }}">{{ lbl }}</a>
+    {% endfor %}
+  </form>
+  {{ chart|safe }}
+</div>
+
+<div class="card scroll">
+  <h2>Stock events</h2>
+  <table>
+    <thead><tr><th>Time</th><th>Event</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+      <tr><td style="white-space:nowrap">{{ e.ts.replace('T', ' ') }}</td>
+          <td><span class="pill {{ 'low' if e.action == 'low_stock' else ('out-of' if e.action == 'out_of_stock' else ('info' if e.action == 'stock_set' else 'ok')) }}">{{ e.action.replace('_', ' ') }}</span></td>
+          <td>{{ e.detail }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">No stock events yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

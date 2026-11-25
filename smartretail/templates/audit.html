@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block body %}
+<h1>Audit log</h1>
+<p class="sub">Every sign-in, cart correction, price change and stock event, newest first.</p>
+<div class="card scroll">
+  <table>
+    <thead><tr><th>Time</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td style="white-space:nowrap">{{ r.ts.replace('T', ' ') }}</td><td>{{ r.actor }}</td>
+          <td><span class="pill {{ 'out-of' if 'fail' in r.action or 'locked' in r.action or 'denied' in r.action else ('low' if r.action in ('low_stock','cart_remove','cart_clear','cart_minus') else 'info') }}">{{ r.action.replace('_', ' ') }}</span></td>
+          <td>{{ r.detail }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Nothing logged yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

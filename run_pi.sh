@@ -29,6 +29,14 @@ if [ ! -x "$VENV/bin/python" ]; then
 
     echo ">> Installing the rest of the requirements..."
     "$VENV/bin/python" -m pip install -r requirements.txt
+    sha256sum requirements.txt > "$VENV/.requirements.sha256"
+fi
+
+# After a git pull, install any new requirement (for example Flask for the admin portal).
+if ! sha256sum --status -c "$VENV/.requirements.sha256" 2>/dev/null; then
+    echo ">> requirements.txt changed: updating Python packages..."
+    "$VENV/bin/python" -m pip install -r requirements.txt
+    sha256sum requirements.txt > "$VENV/.requirements.sha256"
 fi
 
 CAM_LIST_TOOL="$(command -v rpicam-hello || command -v libcamera-hello || true)"
@@ -61,6 +69,8 @@ elif [ ! -e "/dev/video$SOURCE" ]; then
 else
     echo ">> Using USB webcam /dev/video$SOURCE"
 fi
+
+echo ">> Admin portal: http://$(hostname).local:8080  (or http://$(hostname -I | awk '{print $1}'):8080)"
 
 # Smaller inference size + detecting every 3rd frame keeps the Pi responsive.
 exec "$VENV/bin/python" shelf_monitor.py \

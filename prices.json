@@ -25,38 +25,74 @@
     "bear": null,
     "zebra": null,
     "giraffe": null,
-    "backpack": 300.0,
-    "umbrella": 90.0,
-    "handbag": 350.0,
-    "tie": 120.0,
+    "backpack": null,
+    "umbrella": null,
+    "handbag": null,
+    "tie": null,
     "suitcase": null,
-    "frisbee": 60.0,
+    "frisbee": null,
     "skis": null,
     "snowboard": null,
-    "sports ball": 100.0,
+    "sports ball": null,
     "kite": null,
     "baseball bat": null,
     "baseball glove": null,
     "skateboard": null,
     "surfboard": null,
     "tennis racket": null,
-    "bottle": 6.0,
-    "wine glass": 35.0,
-    "cup": 25.0,
-    "fork": 10.0,
-    "knife": 15.0,
-    "spoon": 8.0,
-    "bowl": 30.0,
-    "banana": 2.5,
-    "apple": 3.0,
-    "sandwich": 25.0,
-    "orange": 2.0,
-    "broccoli": 12.0,
-    "carrot": 1.0,
-    "hot dog": 20.0,
-    "pizza": 60.0,
-    "donut": 10.0,
-    "cake": 120.0,
+    "bottle": {
+      "name": "Water / soda",
+      "price": 10.0
+    },
+    "wine glass": {
+      "name": "Juice",
+      "price": 15.0
+    },
+    "cup": {
+      "name": "Coffee",
+      "price": 12.0
+    },
+    "fork": null,
+    "knife": null,
+    "spoon": null,
+    "bowl": {
+      "name": "Coffee (glass)",
+      "price": 12.0
+    },
+    "banana": {
+      "name": "Banana",
+      "price": 3.0
+    },
+    "apple": {
+      "name": "Apple",
+      "price": 3.0
+    },
+    "sandwich": {
+      "name": "Sandwich",
+      "price": 25.0
+    },
+    "orange": {
+      "name": "Orange",
+      "price": 2.5
+    },
+    "broccoli": null,
+    "carrot": null,
+    "hot dog": {
+      "name": "Hot dog",
+      "price": 20.0
+    },
+    "pizza": {
+      "name": "Pizza",
+      "price": 45.0
+    },
+    "donut": {
+      "name": "Donut",
+      "price": 10.0
+    },
+    "cake": {
+      "name": "Cake slice",
+      "price": 18.0
+    },
     "chair": null,
     "couch": null,
     "potted plant": null,
@@ -65,21 +101,21 @@
     "toilet": null,
     "tv": null,
     "laptop": null,
-    "mouse": 120.0,
-    "remote": 80.0,
-    "keyboard": 250.0,
-    "cell phone": 1999.0,
+    "mouse": null,
+    "remote": null,
+    "keyboard": null,
+    "cell phone": null,
     "microwave": null,
     "oven": null,
     "toaster": null,
     "sink": null,
     "refrigerator": null,
-    "book": 90.0,
-    "clock": 150.0,
-    "vase": 120.0,
-    "scissors": 35.0,
-    "teddy bear": 150.0,
-    "hair drier": 250.0,
-    "toothbrush": 20.0
+    "book": null,
+    "clock": null,
+    "vase": null,
+    "scissors": null,
+    "teddy bear": null,
+    "hair drier": null,
+    "toothbrush": null
   }
 }

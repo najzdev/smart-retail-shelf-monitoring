@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ sale.number }}{% endblock %}
+{% block body %}
+{% set is_refund = sale.number.startswith('R-') %}
+<p><a href="{{ url_for('sales') }}">← All sales</a></p>
+<h1>{{ 'Refund' if is_refund else 'Receipt' }} {{ sale.number }}</h1>
+<p class="sub">{{ sale.created_at.replace('T', ' ') }} ·
+  {% if is_refund %}money given back {{ 'in cash' if sale.payment == 'cash' else 'to the card (simulated)' }} ·
+    for sale <a href="{{ url_for('sale', number=sale.ref) }}">{{ sale.ref }}</a>
+  {% else %}{{ 'Cash' if sale.payment == 'cash' else 'Card (simulated)' }}{% endif %}
+  {% if sale.refunds %} · refunds: {% for r in sale.refunds %}<a href="{{ url_for('sale', number=r) }}">{{ r }}</a>{{ ', ' if not loop.last }}{% endfor %}{% endif %}
+</p>
+<div class="grid g2">
+  <div class="grid" style="align-content:start">
+    <div class="card scroll">
+      <table>
+        <thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Subtotal</th></tr></thead>
+        <tbody>
+        {% for i in sale["items"] %}
+          <tr><td>{{ i.name }}</td><td class="r">{{ i.qty }}</td><td class="r">{{ money(i.unit_price) }}</td><td class="r">{{ money(i.subtotal) }}</td></tr>
+        {% endfor %}
+        <tr><td colspan="3"><b>{{ 'Refunded' if is_refund else 'Total' }}</b></td><td class="r"><b>{{ money(sale.total) }}</b></td></tr>
+        </tbody>
+      </table>
+      <p class="muted" style="font-size:12px;word-break:break-all">SHA-256 {{ sale.hash }}<br>Previous {{ sale.prev_hash }}</p>
+    </div>
+    {% if not is_refund and returnable|selectattr('left')|list %}
+    <form method="post" action="{{ url_for('refund', number=sale.number) }}" class="card">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <h2>Return items</h2>
+      <p class="muted" style="margin-top:0">Returned items go back into the book stock, and the amount is taken off today's revenue.</p>
+      <table>
+        <thead><tr><th>Item</th><th class="r">Can return</th><th class="r" style="width:110px">Return</th></tr></thead>
+        <tbody>{% for l in returnable if l.left %}
+          <tr><td>{{ l.name }}</td><td class="r">{{ l.left }}</td>
+              <td class="r"><input type="number" name="qty__{{ l.label }}" min="0" max="{{ l.left }}" value="0" aria-label="Return {{ l.name }}"></td></tr>
+        {% endfor %}</tbody>
+      </table>
+      <p style="margin:12px 0 6px"><label style="display:inline;margin-right:12px"><input type="radio" name="method" value="cash" {{ 'checked' if sale.payment == 'cash' }}> Give back in cash</label>
+         <label style="display:inline"><input type="radio" name="method" value="card" {{ 'checked' if sale.payment == 'card' }}> Refund to card</label></p>
+      <button type="submit" style="background:var(--red)">Refund</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="card"><h2>Printed {{ 'refund' if is_refund else 'receipt' }}</h2><pre class="receipt">{{ receipt }}</pre></div>
+</div>
+{% endblock %}

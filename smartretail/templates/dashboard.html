@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Live{% endblock %}
+{% block body %}
+<h1>Live shelf</h1>
+<p class="sub"><span class="dot"></span><span id="source">Connecting…</span> · up <span id="uptime">–</span></p>
+
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="card kpi"><div class="n" id="k-sales">{{ summary.sales }}</div><div class="l">Sales today</div></div>
+  <div class="card kpi"><div class="n" id="k-rev">{{ money(summary.revenue) }}</div><div class="l">Revenue today, net of <span id="k-ref">{{ summary.refunds }}</span> refund(s)</div></div>
+  <div class="card kpi"><div class="n" id="k-items">{{ summary["items"] }}</div><div class="l">Items sold today</div></div>
+  <div class="card kpi"><div class="n" id="k-fps">–</div><div class="l">Detection speed</div></div>
+</div>
+
+<div class="grid g2">
+  <div>
+    <div class="live"><img src="{{ url_for('stream') }}" alt="Live annotated camera view"></div>
+    <p class="muted" style="font-size:13px">Live view with detections. Images are streamed only to signed-in admins and are never saved.</p>
+  </div>
+  <div class="grid" style="align-content:start">
+    <div class="card">
+      <h2>Shelf now</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Product</th><th class="r">Seen</th><th class="r">Expected</th><th class="r">Status</th></tr></thead>
+        <tbody id="stock"><tr><td colspan="4" class="muted">Waiting for the first detection…</td></tr></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Cart at the checkout</h2>
+      <div class="scroll"><table>
+        <tbody id="cart"><tr><td class="muted">Empty</td></tr></tbody>
+      </table></div>
+      <p style="margin:10px 0 0;font-weight:700">Total <span id="cart-total" style="float:right">–</span></p>
+    </div>
+    <div class="card">
+      <h2>Best sellers today</h2>
+      {% if summary.top %}
+      <table>{% for t in summary.top %}<tr><td>{{ t.name }}</td><td class="r">{{ t.qty }}</td><td class="r">{{ money(t.revenue) }}</td></tr>{% endfor %}</table>
+      {% else %}<p class="muted" style="margin:0">No sales yet today.</p>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pill = {ok: ['ok', 'OK'], low: ['low', 'Low'], out: ['out-of', 'Out'], other: ['info', 'Not for sale']};
+function fmtUp(s) { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min`; }
+async function tick() {
+  try {
+    const r = await fetch('{{ url_for("api_status") }}', {cache: 'no-store'});
+    if (r.redirected || r.status === 401) { location.reload(); return; }
+    const d = await r.json(), cur = d.currency;
+    document.getElementById('source').textContent = d.source;
+    document.getElementById('uptime').textContent = fmtUp(d.uptime_s);
+    document.getElementById('k-fps').textContent = d.speed.detect_fps ? `${d.speed.detect_fps.toFixed(1)} fps` : '–';
+    document.getElementById('k-sales').textContent = d.summary.sales;
+    document.getElementById('k-rev').textContent = `${d.summary.revenue.toFixed(2)} ${cur}`;
+    document.getElementById('k-items').textContent = d.summary.items;
+    document.getElementById('k-ref').textContent = d.summary.refunds;
+    document.getElementById('stock').innerHTML = d.stock.length ? d.stock.map(s =>
+      `<tr><td>${esc(s.name)}</td><td class="r">${s.count}</td><td class="r">${s.expected ?? '–'}</td>` +
+      `<td class="r"><span class="pill ${pill[s.status][0]}">${pill[s.status][1]}</span>` +
+      (s.missing ? ` <span class="pill out-of">${s.missing} missing</span>` : '') + `</td></tr>`).join('')
+      : '<tr><td colspan="4" class="muted">Nothing detected</td></tr>';
+    document.getElementById('cart').innerHTML = d.cart.length ? d.cart.map(c =>
+      `<tr><td>${esc(c.name)}</td><td class="r">${c.qty} ×</td><td class="r">${c.subtotal.toFixed(2)}</td></tr>`).join('')
+      : '<tr><td class="muted">Empty</td></tr>';
+    document.getElementById('cart-total').textContent = `${d.cart_total.toFixed(2)} ${cur}`;
+  } catch (e) { document.getElementById('source').textContent = 'Connection lost, retrying…'; }
+}
+tick(); setInterval(tick, 2000);
+</script>
+{% endblock %}

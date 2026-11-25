@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · {{ store_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="login">
+    <div class="card">
+      <h1>Smart Retail <span style="color:var(--blue)">Admin</span></h1>
+      <p class="muted">Sign in to see the live shelf, sales and stock history.</p>
+      {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+      <form method="post">
+        <label for="pw">Admin password</label>
+        <input id="pw" type="password" name="password" autocomplete="current-password" autofocus required>
+        <p><button type="submit" style="width:100%">Sign in</button></p>
+      </form>
+      <p class="muted" style="font-size:12px;margin-bottom:0">{{ project.name }} · {{ project.event }}</p>
+    </div>
+  </div>
+</body>
+</html>

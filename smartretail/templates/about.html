@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block body %}
+<h1>{{ project.name }}</h1>
+<p class="sub">{{ project.course }} · {{ project.event }} · {{ project.school }}</p>
+<div class="grid g3">
+  <div class="card">
+    <h2>Supervisors</h2>
+    <ul class="people">{% for p in project.supervisors %}<li>{{ p }}</li>{% endfor %}</ul>
+  </div>
+  <div class="card">
+    <h2>Team</h2>
+    <ul class="people">{% for p in project.team %}<li>{{ p }}</li>{% endfor %}</ul>
+  </div>
+  <div class="card">
+    <h2>System</h2>
+    <ul class="people">
+      <li>Raspberry Pi 5 + Camera Module 3</li>
+      <li>YOLOv8n, inference on the device</li>
+      <li>SQLite history, SHA-256 receipt chain</li>
+      <li>Version {{ version }}</li>
+    </ul>
+  </div>
+</div>
+<p class="muted" style="margin-top:18px">{{ project.lab }}</p>
+{% endblock %}

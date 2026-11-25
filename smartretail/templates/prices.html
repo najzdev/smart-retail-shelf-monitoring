@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Prices{% endblock %}
+{% block body %}
+<h1>Prices</h1>
+<p class="sub">Name and price shown at the self-checkout, in {{ currency }}. Untick "For sale" for things that must never be billed, such as people or tables. Every change is written to the audit log.</p>
+<form method="post" class="card scroll">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <table>
+    <thead><tr><th>Detected class</th><th>For sale</th><th>Display name</th><th class="r">Price ({{ currency }})</th></tr></thead>
+    <tbody>
+    {% for i in items %}
+      <tr>
+        <td class="muted">{{ i.label }}</td>
+        <td><input type="checkbox" name="sell__{{ i.label }}" {{ 'checked' if i.price is not none }} aria-label="{{ i.label }} for sale"></td>
+        <td><input type="text" name="name__{{ i.label }}" value="{{ i.name }}" maxlength="40" aria-label="{{ i.label }} name"></td>
+        <td class="r" style="width:140px"><input type="number" step="0.01" min="0" name="price__{{ i.label }}"
+            value="{{ '%.2f' % i.price if i.price is not none else '' }}" aria-label="{{ i.label }} price"></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p style="margin:16px 0 0"><button type="submit">Save prices</button></p>
+</form>
+{% endblock %}
