@@ -240,5 +240,6 @@ Delete `prices.json` once so it is recreated with the new class names, then set 
 ---
 
 <div align="center">
-<sub>Made with ❤️ for IISE 2026 · Faculté des Sciences, Université Ibn Zohr, Agadir</sub>
+<sub>Made with ❤️ for IISE 2026 · Faculté des Sciences, Université Ibn Zohr, Agadir Morocco</sub>
+
 </div>
