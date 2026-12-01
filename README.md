@@ -53,7 +53,7 @@ A Raspberry Pi 5 with its camera watches a shelf or a counter. YOLOv8 runs **on 
 | | |
 | --- | --- |
 | 🎓 **Supervisors** | Prof. Amine Rghioui · Prof. Abdelilah Et-Talbey |
-| 🧑‍💻 **Team** | Hamza Labbaalli · Abdelouahed Idboubrik · Yassine Maarouf · Imane Idhaddou |
+| 🧑‍💻 **Team** | Hamza Labbaalli · Abdelouahed Idboubrik · Yassine Maarouf · Imane Idhaddou · Nada Redouan |
 | 🧪 **Lab** | NAJZ Dev - Hamza Labbaalli Lab |
 
 ## 🏗️ How it works
